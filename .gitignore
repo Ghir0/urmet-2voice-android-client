@@ -1,0 +1,34 @@
+# Credenziali, output locali e log
+.env
+**/.env
+probe/out/
+logs/
+*.log
+
+# File proprietari terzi, APK estratti/decompilati e tool locali
+apk/
+decompiled/
+tools/
+*.apk
+*.aab
+
+# Build Android / Gradle / IDE e configurazioni macchina locali
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+.gradle/
+build/
+.idea/
+*.iml
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
