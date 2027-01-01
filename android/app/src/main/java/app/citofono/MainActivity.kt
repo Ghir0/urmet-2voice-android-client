@@ -25,8 +25,8 @@ import java.util.Locale
 /**
  * Schermata Home SmartBell M3:
  * - Intestazione ingresso + stato connessione + ingranaggio impostazioni.
- * - Anteprima live (avvia autoinserzione 1083/58A) con ratio 4:3 Urmet e orologio live.
- * - Tasti rapidi Apri Cancello / Apri Porta, Simula Chiamata in Arrivo ed Eventi Recenti reali.
+ * - Anteprima live con ratio 4:3 Urmet e orologio live.
+ * - Tasti rapidi Apri Cancello / Apri Porta ed Eventi Recenti reali.
  */
 class MainActivity : Activity() {
     private lateinit var titleText: TextView
@@ -219,38 +219,19 @@ class MainActivity : Activity() {
         }
 
         val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val gateTile = bigActionTile(Palette.BLUE, 0, 0xFF2E74E6.toInt(), IconKind.GATE, "Apri Cancello", "Carrabile") {
+        val gateTile = bigActionTile(Palette.SURFACE, Palette.BORDER, Palette.SURFACE_ALT, IconKind.GATE, "Apri Cancello", "Carrabile") {
             val res = Engine.triggerGate()
             Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show()
             refresh()
         }
-        val doorTile = bigActionTile(Palette.SURFACE, Palette.BORDER, Palette.SURFACE_ALT, IconKind.KEY, "Apri Porta", "Pedonale") {
+        val doorTile = bigActionTile(Palette.BLUE, 0, 0xFF2E74E6.toInt(), IconKind.KEY, "Apri Porta", "Pedonale") {
             val res = Engine.triggerDoor()
             Toast.makeText(this, res.message, Toast.LENGTH_SHORT).show()
             refresh()
         }
         actionRow.addView(gateTile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10f) })
         actionRow.addView(doorTile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        col.addView(actionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) })
-
-        // 4. Pulsante Simula Chiamata in Arrivo
-        val simBtn = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = roundBox(Palette.GREEN_TINT, dp(18f).toFloat(), Palette.GREEN_BORDER, 2)
-            setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-            setOnClickListener { Engine.launchCallScreen(simulate = true) }
-            addView(ImageView(context).apply {
-                setImageDrawable(VectorIconDrawable(IconKind.PHONE, 0xFF5CE0A0.toInt()))
-            }, LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { marginEnd = dp(10f) })
-            addView(TextView(context).apply {
-                text = "Simula Chiamata in Arrivo"
-                setTextColor(0xFF7BE8B4.toInt())
-                textSize = 14f
-                setTypeface(null, Typeface.BOLD)
-            })
-        }
-        col.addView(simBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14f) })
+        col.addView(actionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14f) })
 
         // 5. Scheda Eventi Recenti
         val eventsCard = LinearLayout(this).apply {
@@ -344,9 +325,9 @@ class MainActivity : Activity() {
         previewHint.text = if (Engine.currentCall != null) {
             "Chiamata in corso — tocca per aprire"
         } else if (prefs.hasStationMac) {
-            "Tocca per vista live (1083/58A)"
+            "Tocca per vista live"
         } else {
-            "Tocca per vista live (richiede 1083/58A)"
+            "Tocca per vista live (MAC non configurato)"
         }
 
         renderEvents(prefs.recentEvents(4))

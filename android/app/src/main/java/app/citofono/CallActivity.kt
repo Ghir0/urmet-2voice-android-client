@@ -270,8 +270,8 @@ class CallActivity : Activity() {
             setPadding(dp(14f), dp(16f), dp(14f), dp(16f))
         }
 
-        gateBtn = CircleActionButton(this, IconKind.GATE, Palette.BLUE, "Cancello") { onGateClicked() }
-        doorBtn = CircleActionButton(this, IconKind.KEY, 0xFF2B3544.toInt(), "Porta") { onDoorClicked() }
+        gateBtn = CircleActionButton(this, IconKind.GATE, 0xFF2B3544.toInt(), "Cancello") { onGateClicked() }
+        doorBtn = CircleActionButton(this, IconKind.KEY, Palette.BLUE, "Porta") { onDoorClicked() }
         midBtn = CircleActionButton(this, IconKind.HANGUP, Palette.RED, "Rifiuta") { onMidClicked() }
         rightBtn = CircleActionButton(this, IconKind.PHONE, Palette.GREEN, "Rispondi") { onRightClicked() }
 
@@ -484,8 +484,8 @@ class CallActivity : Activity() {
                 subText.text = "Sta suonando"
                 subText.setTextColor(Palette.SOFT)
                 utilChips.visibility = View.GONE
-                gateBtn.update(IconKind.GATE, Palette.BLUE, "Cancello")
-                doorBtn.update(IconKind.KEY, 0xFF2B3544.toInt(), "Porta")
+                gateBtn.update(IconKind.GATE, 0xFF2B3544.toInt(), "Cancello")
+                doorBtn.update(IconKind.KEY, Palette.BLUE, "Porta")
                 midBtn.update(IconKind.HANGUP, Palette.RED, "Rifiuta")
                 rightBtn.update(IconKind.PHONE, Palette.GREEN, "Rispondi")
             } else {
@@ -496,8 +496,8 @@ class CallActivity : Activity() {
                 utilChips.visibility = View.VISIBLE
                 speakerChipIcon.setImageDrawable(VectorIconDrawable(if (simSpeakerOn) IconKind.SPEAKER else IconKind.SPEAKER_OFF, Color.WHITE))
                 speakerChipText.text = if (simSpeakerOn) "Vivavoce" else "Capsula"
-                gateBtn.update(IconKind.GATE, Palette.BLUE, "Cancello")
-                doorBtn.update(IconKind.KEY, 0xFF2B3544.toInt(), "Porta")
+                gateBtn.update(IconKind.GATE, 0xFF2B3544.toInt(), "Cancello")
+                doorBtn.update(IconKind.KEY, Palette.BLUE, "Porta")
                 midBtn.update(if (simMicOn) IconKind.MIC else IconKind.MIC_OFF, if (simMicOn) 0xFF2B3544.toInt() else 0xFF6D4C00.toInt(), if (simMicOn) "Muto" else "Audio off")
                 rightBtn.update(IconKind.HANGUP, Palette.RED, "Chiudi")
             }
@@ -528,8 +528,8 @@ class CallActivity : Activity() {
                 subText.text = "Sta suonando"
                 subText.setTextColor(Palette.AMBER)
                 utilChips.visibility = View.GONE
-                gateBtn.update(IconKind.GATE, Palette.BLUE, "Cancello", true)
-                doorBtn.update(IconKind.KEY, 0xFF2B3544.toInt(), "Porta", true)
+                gateBtn.update(IconKind.GATE, 0xFF2B3544.toInt(), "Cancello", true)
+                doorBtn.update(IconKind.KEY, Palette.BLUE, "Porta", true)
                 midBtn.update(IconKind.HANGUP, Palette.RED, "Rifiuta", true)
                 rightBtn.update(IconKind.PHONE, Palette.GREEN, "Rispondi", true)
             }
@@ -547,8 +547,8 @@ class CallActivity : Activity() {
                 speakerChipIcon.setImageDrawable(VectorIconDrawable(if (Engine.speakerOn) IconKind.SPEAKER else IconKind.SPEAKER_OFF, Color.WHITE))
                 speakerChipText.text = if (Engine.speakerOn) "Vivavoce" else "Capsula"
 
-                gateBtn.update(IconKind.GATE, Palette.BLUE, "Cancello", live)
-                doorBtn.update(IconKind.KEY, 0xFF2B3544.toInt(), "Porta", live)
+                gateBtn.update(IconKind.GATE, 0xFF2B3544.toInt(), "Cancello", live)
+                doorBtn.update(IconKind.KEY, Palette.BLUE, "Porta", live)
                 if (Engine.isOutgoingCameraCall && !Engine.cameraAudioOpen) {
                     midBtn.update(IconKind.MIC_OFF, 0xFF394457.toInt(), "Apri audio", live)
                 } else {
