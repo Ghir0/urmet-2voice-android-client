@@ -21,6 +21,11 @@ Per un tablet a muro con **Omarchy** (Arch Linux + Wayland) è disponibile un **
 
 Client touch nativo **Qt 6 / QML** con `baresip`, relay locale SIP TCP↔TLS per `1083/58A`, impostazioni native in-app, vista live headless, notifiche interattive e API/webhook per Home Assistant.
 
+### Notificatore overlay per Android TV / Google TV
+
+Se vuoi solo un banner discreto sopra qualsiasi app mentre guardi la TV (senza video e solo se la TV è accesa), vedi il progetto separato:  
+**[Ghir0/urmet-2voice-androidtv-notifier](https://github.com/Ghir0/urmet-2voice-androidtv-notifier)** (Kotlin puro SIP/TLS, zero Linphone SDK, supporto opzionale a foto anteprima v2).
+
 ---
 
 ## Perché nasce questo progetto
