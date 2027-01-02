@@ -18,6 +18,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.widget.Toast
 import org.json.JSONObject
 import org.linphone.core.AVPFMode
 import org.linphone.core.Account
@@ -145,17 +146,24 @@ object Engine {
                 val t = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.ITALY).format(java.util.Date())
                 appendFile("$t $level $message")
                 // Censimento passivo dal 200 OK del REGISTER per scoprire eventuale 1083/58A senza push
-                if (message.contains("+sip.instance=") && !message.contains("pn-tok") && !message.contains("pn-type") && !message.contains("app-id=")) {
-                    val uuid = instanceUuidRx.find(message)?.groupValues?.getOrNull(1) ?: return
-                    if (ownUuid.isNotEmpty() && uuid.equals(ownUuid, ignoreCase = true)) return
-                    val macHex = tailHexRx.find(uuid)?.groupValues?.getOrNull(1) ?: return
-                    val mac = normalizeMac(macHex)
-                    if (mac.isNotEmpty() && ::app.isInitialized) {
-                        val p = Prefs(app)
-                        if (p.stationMac != mac) {
-                            p.stationMac = mac
-                            log("scoperto 1083/58A da registrazione SIP: $mac")
-                            notifyChanged()
+                if (message.contains("+sip.instance=") && ::app.isInitialized) {
+                    val p = Prefs(app)
+                    if (!p.stationMacManual && (!p.hasStationMac || !isKnownStationMac(p.stationMac))) {
+                        for (line in message.lineSequence()) {
+                            if (!line.contains("+sip.instance=")) continue
+                            if (line.contains("pn-tok") || line.contains("pn-type") || line.contains("app-id=")) continue
+                            for (match in instanceUuidRx.findAll(line)) {
+                                val uuid = match.groupValues.getOrNull(1) ?: continue
+                                if (ownUuid.isNotEmpty() && uuid.equals(ownUuid, ignoreCase = true)) continue
+                                val macHex = tailHexRx.find(uuid)?.groupValues?.getOrNull(1) ?: continue
+                                val mac = normalizeMac(macHex)
+                                if (isKnownStationMac(mac) && p.stationMac != mac) {
+                                    p.stationMac = mac
+                                    log("scoperto 1083/58A da registrazione SIP: $mac")
+                                    notifyChanged()
+                                    return
+                                }
+                            }
                         }
                     }
                 }
@@ -197,6 +205,11 @@ object Engine {
     fun start(ctx: Context) {
         app = ctx.applicationContext
         val prefs = Prefs(app)
+        if (prefs.hasStationMac && !prefs.stationMacManual && !isKnownStationMac(prefs.stationMac)) {
+            val bad = prefs.stationMac
+            prefs.stationMac = ""
+            log("rimosso MAC non valido ($bad), riavvio ricerca 1083/58A")
+        }
         dtmfMode = runCatching { DtmfMode.valueOf(prefs.dtmfModeName) }.getOrDefault(DtmfMode.RFC2833)
         if (core != null) {
             applyPowerProfile(prefs.keepAwake)
@@ -226,6 +239,7 @@ object Engine {
         c.config.setInt("sip", "keepalive_period", 20000)
         c.config.setInt("sound", "tone_indications", 0)
         c.start()
+        ownUuid = c.config.getString("misc", "uuid", "") ?: ""
         applyDtmfMode(c)
         core = c
         log("core avviato (tablet=${prefs.keepAwake})")
@@ -356,6 +370,8 @@ object Engine {
             put("type", "introduction_req")
             put("id", System.currentTimeMillis())
             put("version", 2)
+            put("channel", 0)
+            put("ts", 0)
         }.toString()
         val msg = room.createMessageFromUtf8(payload) ?: return false
         msg.send()
@@ -388,9 +404,9 @@ object Engine {
         val params = c.createCallParams(null)
             ?: return ActionResult(false, "Impossibile creare parametri chiamata")
         params.isAudioEnabled = true
-        params.audioDirection = if (video) MediaDirection.SendRecv else MediaDirection.SendOnly
-        params.isVideoEnabled = video
-        if (video) params.videoDirection = MediaDirection.RecvOnly
+        params.audioDirection = MediaDirection.SendRecv
+        params.isVideoEnabled = true
+        params.videoDirection = MediaDirection.RecvOnly
         if (c.isMediaEncryptionSupported(MediaEncryption.SRTP)) {
             params.mediaEncryption = MediaEncryption.SRTP
         }
@@ -529,7 +545,9 @@ object Engine {
                     val name = obj.optString("name").trim()
                     if (mac.isNotEmpty()) {
                         val p = Prefs(app)
-                        p.stationMac = mac
+                        if (!p.stationMacManual || !p.hasStationMac) {
+                            p.stationMac = mac
+                        }
                         if (name.isNotEmpty()) p.stationName = name
                         log("scoperto modulo 1083/58A: $mac ($name)")
                         notifyChanged()
@@ -571,7 +589,7 @@ object Engine {
 
                         // Scoperta automatica MAC 1083/58A da indirizzo chiamante (se presente)
                         val fromMac = normalizeMac(call.remoteAddress.username ?: "")
-                        if (fromMac.isNotEmpty() && ::app.isInitialized) {
+                        if (fromMac.isNotEmpty() && !isLocallyAdministeredMac(fromMac) && ::app.isInitialized && !Prefs(app).stationMacManual) {
                             Prefs(app).stationMac = fromMac
                         }
 
@@ -613,8 +631,32 @@ object Engine {
                 }
                 Call.State.End, Call.State.Error, Call.State.Released -> {
                     if (currentCall == call || currentCall == null) {
+                        val wasOutgoingStation = isOutgoingCameraCall || isUnlockOnlyCall
+                        val wasVideo = isOutgoingCameraCall
                         if (state == Call.State.Error) {
-                            log("errore chiamata: ${call.errorInfo.phrase} (${call.errorInfo.protocolCode})")
+                            val code = call.errorInfo.protocolCode
+                            val phrase = call.errorInfo.phrase ?: "Errore"
+                            log("errore chiamata: $phrase ($code)")
+                            if (wasOutgoingStation && ::app.isInitialized) {
+                                if (code == 404) {
+                                    val p = Prefs(app)
+                                    if (!p.stationMacManual && p.hasStationMac) {
+                                        p.stationMac = ""
+                                        log("MAC non trovato (404), ritento ricerca 1083/58A")
+                                        discoverStation()
+                                    }
+                                    main.post {
+                                        Toast.makeText(
+                                            app,
+                                            "Modulo 1083/58A non trovato (404): verifica il MAC in Impostazioni",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                } else {
+                                    val msg = (if (wasVideo) "Vista live fallita: " else "Apertura fallita: ") + "$phrase ($code)"
+                                    main.post { Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+                                }
+                            }
                         }
                         if (callWasIncoming && !callEndedRecorded && ::app.isInitialized) {
                             callEndedRecorded = true

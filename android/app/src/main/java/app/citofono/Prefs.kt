@@ -55,6 +55,10 @@ class Prefs(context: Context) {
         get() = sp.getString("station_mac", "") ?: ""
         set(v) = sp.edit().putString("station_mac", normalizeMac(v)).apply()
 
+    var stationMacManual: Boolean
+        get() = sp.getBoolean("station_mac_manual", false)
+        set(v) = sp.edit().putBoolean("station_mac_manual", v).apply()
+
     var stationName: String
         get() = sp.getString("station_name", "") ?: ""
         set(v) = sp.edit().putString("station_name", v.trim()).apply()

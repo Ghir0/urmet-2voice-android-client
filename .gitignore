@@ -29,6 +29,9 @@ __pycache__/
 *.py[cod]
 .venv/
 
+# Progetto separato Omarchy (repo indipendente)
+omarchy/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -42,6 +42,20 @@ fun normalizeMac(raw: String): String {
 
 fun macToSipUser(mac: String): String = normalizeMac(mac).replace(":", "_")
 
+private val STATION_MAC_OUIS = listOf("00:1E:E0:", "28:B7:7C:")
+
+fun isKnownStationMac(mac: String): Boolean {
+    val norm = normalizeMac(mac)
+    return norm.isNotEmpty() && STATION_MAC_OUIS.any { norm.startsWith(it) }
+}
+
+fun isLocallyAdministeredMac(mac: String): Boolean {
+    val norm = normalizeMac(mac)
+    if (norm.isEmpty()) return false
+    val firstByte = norm.substring(0, 2).toInt(16)
+    return (firstByte and 0x02) != 0
+}
+
 fun Context.dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
 
 fun roundBox(fill: Int, radiusPx: Float, stroke: Int = 0, strokePx: Int = 0) = GradientDrawable().apply {

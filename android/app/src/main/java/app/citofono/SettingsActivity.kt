@@ -149,6 +149,7 @@ class SettingsActivity : Activity() {
             val rawMac = macInput.text.toString().trim()
             if (rawMac.isEmpty()) {
                 prefs.stationMac = ""
+                prefs.stationMacManual = false
                 Toast.makeText(this, "Impostazioni ingresso salvate", Toast.LENGTH_SHORT).show()
             } else {
                 val norm = normalizeMac(rawMac)
@@ -156,6 +157,7 @@ class SettingsActivity : Activity() {
                     Toast.makeText(this, "Formato MAC non valido (servono 12 cifre hex)", Toast.LENGTH_SHORT).show()
                 } else {
                     prefs.stationMac = norm
+                    prefs.stationMacManual = true
                     macInput.setText(norm)
                     Toast.makeText(this, "MAC 1083/58A salvato", Toast.LENGTH_SHORT).show()
                 }
@@ -346,7 +348,7 @@ class SettingsActivity : Activity() {
         } else {
             "Nessun modulo 1083/58A ancora rilevato. Attivo per ricezione chiamate (1083/58); appena installi il 1083/58A verrà agganciato in automatico."
         }
-        if (macInput.text.isNullOrBlank() && prefs.hasStationMac) macInput.setText(prefs.stationMac)
+        if (!macInput.hasFocus() && macInput.text.toString() != prefs.stationMac) macInput.setText(prefs.stationMac)
 
         fun mark(ok: Boolean, name: String) = if (ok) "✓ $name" else "✗ $name (da abilitare)"
         checks.text = listOf(

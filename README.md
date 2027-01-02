@@ -14,6 +14,15 @@ Se vuoi provare l'app senza compilare da sorgente, scarica l'APK dalla sezione *
 
 ---
 
+## Versione per tablet Linux / Omarchy
+
+Per un tablet a muro con **Omarchy** (Arch Linux + Wayland) è disponibile un **progetto collegato ma separato** e pubblico:  
+**[Ghir0/urmet-2voice-omarchy-client](https://github.com/Ghir0/urmet-2voice-omarchy-client)**
+
+Client touch nativo **Qt 6 / QML** con `baresip`, relay locale SIP TCP↔TLS per `1083/58A`, impostazioni native in-app, vista live headless, notifiche interattive e API/webhook per Home Assistant.
+
+---
+
 ## Perché nasce questo progetto
 
 L'app ufficiale Urmet CallMe presenta diverse criticità che nell'uso quotidiano la rendono poco affidabile o frustrante per chi vuole semplicemente **ricevere la chiamata quando qualcuno suona al campanello**:
@@ -58,9 +67,9 @@ Sotto il cofano utilizza **Linphone SDK `5.5.52`** (`arm64-v8a`, con librerie na
   - Se premi **Cancello** o **Porta** mentre sta ancora suonando, l'app risponde automaticamente e accoda il tono DTMF appena i flussi audio/media sono attivi (`StreamsRunning`).
 
 ### 4. Supporto moduli `1083/58` vs `1083/58A` (Vista Live e sblocco senza chiamata)
-- **Scoperta automatica `1083/58A` (*Phase-B*):** alla registrazione invia un `SIP MESSAGE` JSON (`introduction_req`) sull'account condiviso per ricevere MAC e nome dell'unità (`introduction_resp`), affiancato dal rilevamento passivo dal censimento `+sip.instance` nel `REGISTER 200 OK` e dall'header `From` delle chiamate in arrivo (con possibilità di inserire manualmente il MAC nelle Impostazioni).
-- **Vista Live on-demand & apertura da Home:** verso un `1083/58A` avvia un `INVITE` SIP verso `<MAC_UNDERSCORED>@sip.urmet.com` con header `mac: XX:XX:XX:XX:XX:XX` e `SRTP`. In autoinserzione l'audio parte chiuso come nell'app ufficiale (così funziona anche `Altra cam`) e si apre su richiesta toccando **`Apri audio`** (`'4'`).
-- **Simulatore integrato:** dalla Home, **Simula Chiamata in Arrivo** consente di testare suoneria, lockscreen e layout della schermata chiamata senza dover suonare fisicamente al campanello.
+- **Scoperta affidabile `1083/58A` (*Phase-B*):** alla registrazione invia un `SIP MESSAGE` JSON (`introduction_req`, con `channel: 0` e `ts: 0`) sull'account condiviso per ricevere MAC e nome dell'unità (`introduction_resp`). Il rilevamento passivo sugli header `+sip.instance` nel `REGISTER 200 OK` analizza ogni riga singolarmente e accetta solo prefissi OUI ufficiali Urmet/Grothe (`00:1E:E0:` / `28:B7:7C:`), impedendo che altri client SIP registrati sullo stesso account sovrascrivano il MAC con un UUID casuale. Un MAC inserito a mano in Impostazioni è protetto (`stationMacManual`) e eventuali MAC non validi salvati in precedenza vengono ripuliti automaticamente all'avvio o su errore `404`.
+- **Vista Live on-demand & apertura da Home:** verso un `1083/58A` avvia un `INVITE` SIP verso `<MAC_UNDERSCORED>@sip.urmet.com` con header `mac: XX:XX:XX:XX:XX:XX`, `audio=SendRecv`, `video=RecvOnly` e `SRTP`. In autoinserzione l'audio parte chiuso come nell'app ufficiale (così funziona anche `Altra cam`) e si apre su richiesta toccando **`Apri audio`** (`'4'`). Eventuali errori SIP in chiamata uscente vengono mostrati tramite Toast esplicito.
+- **Interfaccia pulita:** in Home e nel dock di chiamata **Apri Porta** è l'azione primaria (blu) e **Apri Cancello** la secondaria, con anteprima videocamera priva di riferimenti hardware e senza pulsante di simulazione.
 
 ---
 
@@ -69,7 +78,7 @@ Sotto il cofano utilizza **Linphone SDK `5.5.52`** (`arm64-v8a`, con librerie na
 | Dispositivo Urmet | Chiamate in arrivo (Video/Audio) | Apertura porta/cancello in chiamata | Vista Live & sblocco da Home (senza squillo) |
 | :--- | :---: | :---: | :---: |
 | **`1083/58`** *(CallMe 2Voice Phase-A)* | Verificato | Verificato (`DTMF '1'` sul campo) | Non supportato dall'hardware |
-| **`1083/58A`** *(CallMe 2Voice Phase-B)* | Supportato a protocollo | Supportato a protocollo | Implementato *(da verificare su hardware)* |
+| **`1083/58A`** *(CallMe 2Voice Phase-B)* | Verificato | Verificato | Verificato |
 | **`1760/16` / `1760/31`** *(Monitor Wi-Fi Cloud)* | Non ancora implementato* | Non ancora implementato* | Non ancora implementato* |
 | **`1060`** *(Ipercom IP)* | Non supportato | Non supportato | Non supportato |
 
@@ -87,7 +96,7 @@ android/
     DoorbellService.kt   # Foreground service, NetworkCallback, wakelock smartphone/tablet
     BootReceiver.kt      # Avvio automatico al boot (se abilitato)
     Prefs.kt             # Persistenza credenziali, MAC 58A, opzioni e storico eventi
-    MainActivity.kt      # Schermata Home (anteprima, apriporta/cancello, simulatore, eventi)
+    MainActivity.kt      # Schermata Home (anteprima, apriporta/cancello, eventi)
     CallActivity.kt      # Schermata chiamata fullscreen / 4:3 ottimizzata + dock azioni
     SettingsActivity.kt  # Configurazione account, permessi, 1083/58A, DTMF e log tecnici
     UiKit.kt             # Componenti grafici Material 3 dark e icone vettoriali Canvas
